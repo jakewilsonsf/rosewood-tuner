@@ -412,8 +412,9 @@ function tick(ts){
     const ty=MC-tc*(MH/2/50);
     my[i]+=(ty-my[i])*Math.min(1,dt*12);
     m.dot.setAttribute('cy',my[i].toFixed(2));
+    const held=activeIdx===i&&sc.cents!=null; /* hold the last reading while the sound fades */
     let col='#a89a82',op=.25,txt='';
-    if(isAct){
+    if(held){
       col=Math.abs(sc.cents)<=5?'#6ff2a0':(sc.cents<0?'#6fa8ff':'#ff7a6b');op=1;
       txt=(sc.cents>0?'+':sc.cents<0?'−':'')+Math.abs(Math.round(sc.cents));
     }else if(sc.done){col='#6ff2a0';op=.95;txt='✓'}
@@ -625,7 +626,7 @@ function loop(){
   $('lvl').style.width=clamp(Math.log10(Math.max(rms,1e-5)/5e-4)/Math.log10(.3/5e-4),0,1)*100+'%';
   if(now<ignoreUntil)return;
   if(frame&1)return;
-  const f=rms>0.0008?detect(buf,ctx.sampleRate):0;
+  const f=rms>0.0003?detect(buf,ctx.sampleRate):0;
   if(f>0){
     quietSince=now;
     hist.push(f);if(hist.length>5)hist.shift();
@@ -637,16 +638,17 @@ function loop(){
       render(smoothF,now);
     }
   }else{
-    if(rms>0.0008)quietSince=now;
-    if(lastPitch&&now-lastPitch>900){
-      hist.length=0;smoothF=0;activeIdx=-1;setSince=0;lastPitch=0;
-      $('panel').className='panel';
-      $('noteName').textContent='—';$('noteOct').textContent='';$('cents').textContent='—';$('hz').textContent='— Hz';
+    if(rms>0.0003)quietSince=now;
+    if(lastPitch&&now-lastPitch>900&&hist.length){
+      /* the sound has faded: forget the smoothing so the next note starts fresh, but leave the reading on screen */
+      hist.length=0;smoothF=0;setSince=0;
     }
     if(!lastPitch||now-lastPitch>900){
       if(rms>0.01)setStatus('I hear sound but not one clear note. Pluck one string at a time.');
-      else if(now-quietSince>4000)setStatus('The mic is barely hearing anything. Hold the phone close to the guitar.');
-      else if(!lastPitch)setStatus(locked>=0?'Pluck string '+(6-locked)+' ('+noteText(TUN.notes[locked],TUN.flats)+')':'Pluck one string');
+      else if(activeIdx<0){
+        if(now-quietSince>4000)setStatus('The mic is barely hearing anything. Hold the phone close to the guitar.');
+        else setStatus(locked>=0?'Pluck string '+(6-locked)+' ('+noteText(TUN.notes[locked],TUN.flats)+')':'Pluck one string');
+      }
     }
   }
 }
