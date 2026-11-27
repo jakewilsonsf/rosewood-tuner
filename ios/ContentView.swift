@@ -8,9 +8,14 @@ struct TunerWebView: UIViewRepresentable {
 
     func makeUIView(context: Context) -> WKWebView {
         // Let the page record the guitar and play reference notes through the speaker.
-        try? AVAudioSession.sharedInstance().setCategory(
-            .playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetooth])
-        try? AVAudioSession.sharedInstance().setActive(true)
+        // .measurement turns off the phone's voice processing, which can mute a guitar.
+        // The built-in mic is chosen on purpose so a Bluetooth headset is never used.
+        let session = AVAudioSession.sharedInstance()
+        try? session.setCategory(.playAndRecord, mode: .measurement, options: [.defaultToSpeaker])
+        try? session.setActive(true)
+        if let builtIn = session.availableInputs?.first(where: { $0.portType == .builtInMic }) {
+            try? session.setPreferredInput(builtIn)
+        }
 
         let config = WKWebViewConfiguration()
         config.allowsInlineMediaPlayback = true
@@ -24,6 +29,9 @@ struct TunerWebView: UIViewRepresentable {
         web.scrollView.backgroundColor = dark
         web.scrollView.isScrollEnabled = false
         web.scrollView.bounces = false
+        web.scrollView.minimumZoomScale = 1
+        web.scrollView.maximumZoomScale = 1
+        web.scrollView.pinchGestureRecognizer?.isEnabled = false
         web.scrollView.contentInsetAdjustmentBehavior = .never
 
         // An https base address makes this a "secure" page, which the microphone needs.
@@ -72,6 +80,3 @@ struct ContentView: View {
     }
 }
 
-#Preview {
-    ContentView()
-}
