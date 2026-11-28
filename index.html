@@ -43,8 +43,8 @@ select,input[type=text]{font:600 16px var(--ui);color:var(--cream);background:#1
 .note{grid-area:note;font:700 52px/1 var(--display);min-width:92px}
 .note sub{font:600 18px var(--ui);color:var(--dim);margin-left:2px;vertical-align:baseline}
 .read{grid-area:read;text-align:right;font-family:var(--mono)}
-.cents{font:500 26px/1.1 var(--mono)}
-.hz{font:500 12px var(--mono);color:var(--dim)}
+.cents{font:500 33px/1.1 var(--mono);white-space:nowrap}
+.hz{font:500 14px var(--mono);color:var(--dim);white-space:nowrap}
 #status{grid-area:status;font:600 14px var(--ui);color:var(--cream);min-height:18px;text-align:center}
 .level{grid-area:lvl;height:4px;border-radius:3px;background:#2a1d15;overflow:hidden}
 .level i{display:block;height:100%;width:0;background:linear-gradient(90deg,#8f6f33,#e2bb6a);transition:width .06s}
@@ -108,7 +108,7 @@ select,input[type=text]{font:600 16px var(--ui);color:var(--cream);background:#1
 
   <section class="panel" id="panel">
     <div class="note"><span id="noteName">—</span><sub id="noteOct"></sub></div>
-    <div class="read"><div class="cents" id="cents">—</div><div class="hz" id="hz">— Hz</div></div>
+    <div class="read"><div class="cents" id="cents">— Hz</div><div class="hz" id="hz">target — Hz</div></div>
     <div id="status">Tap Start, then pluck one string</div>
     <div class="level"><i id="lvl"></i></div>
   </section>
@@ -634,7 +634,7 @@ let setSince=0,missFrames=0,settling=false;
 function setStatus(t){const s=$('status');if(s.textContent!==t)s.textContent=t}
 function renderIdle(){
   $('noteName').textContent='—';$('noteOct').textContent='';
-  $('cents').textContent='—';$('hz').textContent='— Hz';
+  $('cents').textContent='— Hz';$('hz').textContent='target — Hz';
   $('panel').className='panel';
   setStatus(listening?'Pluck one string':'Tap Start, then pluck one string');
 }
@@ -740,8 +740,8 @@ function render(f,now){
   activeCents=c;s.cents=c;
   const info=noteInfo(TUN.notes[i],TUN.flats);
   $('noteName').textContent=info.n;$('noteOct').textContent=info.o;
-  $('hz').textContent=f.toFixed(1)+' Hz  ·  target '+tf.toFixed(1);
-  $('cents').textContent=(c>0?'+':c<0?'−':'')+Math.abs(Math.round(c))+'¢';
+  $('hz').textContent='target '+tf.toFixed(2)+' Hz';
+  $('cents').textContent=f.toFixed(2)+' Hz';
   const inTune=Math.abs(f-tf)<=TOL_HZ;
   s.ok=inTune;
   if(Math.abs(c)>10&&!settling)s.done=false;
